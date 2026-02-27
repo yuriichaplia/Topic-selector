@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Wybór tematów</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-custom navbar-dark">
+    <div class="container-fluid">
+        <span class="navbar-brand">Wybór tematów</span>
+        <a href="/logout" class="btn btn-light btn-sm">Wyloguj</a>
+    </div>
+</nav>
+
+<div class="container mt-4">
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="alert alert-warning text-center">{{ messages[0] }}</div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="card card-custom p-4">
+
+        <h4 class="text-center mb-3">Wybierz dokładnie 2 tematy</h4>
+
+        <!-- PDF link -->
+        <div class="pdf-link mb-4 text-center">
+            <a href="{{ url_for('static', filename='files/tematy.pdf') }}" target="_blank">
+                📄 Zobacz pełną listę tematów (PDF)
+            </a>
+        </div>
+
+        <!-- Current selected topics -->
+        {% if current_user.topic1 and current_user.topic2 %}
+        <div class="current-topics mb-3">
+            <p><strong>Twoje obecne tematy:</strong> {{ current_user.topic1 }}, {{ current_user.topic2 }}</p>
+            {% if current_user.presented_topic %}
+            <p>Temat prezentowany: 🎤 {{ current_user.presented_topic }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Topics selection form -->
+        <form method="POST">
+
+            <div class="row mb-3">
+                {% for i in range(1,61) %}
+                <div class="col-4 col-md-2 mb-2">
+                    <button type="button"
+                            class="btn {% if i in taken_topics %}btn-secondary disabled{% 
+                                     elif current_user.topic1 == i or current_user.topic2 == i %}btn-primary{% 
+                                     else %}btn-outline-primary{% endif %} topic-btn w-100"
+                            onclick="selectTopic(this)"
+                            data-value="{{ i }}">
+                        {{ i }}
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+
+            <input type="hidden" name="topic1" id="topic1">
+            <input type="hidden" name="topic2" id="topic2">
+
+            <!-- Presented topic -->
+            <div class="mt-3">
+                <label class="form-label fw-bold">Który temat będziesz prezentować?</label>
+
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="presented" id="radio1" value="">
+                    <label class="form-check-label">Temat 1</label>
+                </div>
+
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="presented" id="radio2" value="">
+                    <label class="form-check-label">Temat 2</label>
+                </div>
+            </div>
+
+            <div class="mt-4 text-center">
+                <button type="submit" class="btn btn-success w-50">Zapisz wybór</button>
+            </div>
+
+        </form>
+    </div>
+
+</div>
+
+<!-- JS for topic selection -->
+<script>
+let selected = [];
+
+document.addEventListener("DOMContentLoaded", () => {
+    // Preselect topics safely
+    const preselected = {{ [current_user.topic1, current_user.topic2]|select|list|tojson }};
+    selected = preselected.filter(x => x !== null);
+
+    document.getElementById("topic1").value = selected[0] || "";
+    document.getElementById("topic2").value = selected[1] || "";
+    updateRadioValues();
+
+    // Preselect presented topic radio
+    {% if current_user.presented_topic is not none %}
+    if ({{ current_user.presented_topic }} == selected[0]) {
+        document.getElementById("radio1").checked = true;
+        document.getElementById("radio1").value = selected[0];
+    } else if ({{ current_user.presented_topic }} == selected[1]) {
+        document.getElementById("radio2").checked = true;
+        document.getElementById("radio2").value = selected[1];
+    }
+    {% endif %}
+});
+
+function selectTopic(button) {
+    let value = button.getAttribute("data-value");
+
+    if (button.classList.contains("disabled")) return;
+
+    if (selected.includes(value)) {
+        button.classList.remove("btn-primary");
+        button.classList.add("btn-outline-primary");
+        selected = selected.filter(v => v !== value);
+    } else {
+        if (selected.length >= 2) {
+            alert("Możesz wybrać tylko 2 tematy!");
+            return;
+        }
+        button.classList.remove("btn-outline-primary");
+        button.classList.add("btn-primary");
+        selected.push(value);
+    }
+
+    document.getElementById("topic1").value = selected[0] || "";
+    document.getElementById("topic2").value = selected[1] || "";
+
+    updateRadioValues();
+}
+
+function updateRadioValues() {
+    if (selected.length === 2) {
+        document.getElementById("radio1").value = selected[0];
+        document.getElementById("radio2").value = selected[1];
+    }
+}
+</script>
+
+</body>
+</html>
